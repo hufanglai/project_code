@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>简历JD精准优化 - SpeedyJob改进版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .title {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2d8cf0;
+        }
+        .input-box {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .input-item {
+            flex: 1;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            resize: vertical;
+            font-size: 14px;
+        }
+        button {
+            display: block;
+            width: 200px;
+            height: 45px;
+            background: #2d8cf0;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            margin: 0 auto 30px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #1b74d1;
+        }
+        .result {
+            padding: 20px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+        .score {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff7d00;
+            margin-bottom: 15px;
+        }
+        .suggest-item {
+            padding: 15px;
+            border-left: 4px solid #999;
+            background: #f9f9f9;
+            margin-bottom: 15px;
+            border-radius: 0 6px 6px 0;
+        }
+        .high {
+            border-color: #f56c6c;
+        }
+        .medium {
+            border-color: #e6a23c;
+        }
+        .low {
+            border-color: #67c23a;
+        }
+        .s-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .s-content {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        .copy-btn {
+            padding: 4px 8px;
+            background: #f0f0f0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1 class="title">SpeedyJob 简历JD精准优化（改进版MVP）</h1>
+
+    <div class="input-box">
+        <div class="input-item">
+            <h3>粘贴你的简历内容</h3>
+            <textarea id="resume" placeholder="请输入简历正文..."></textarea>
+        </div>
+        <div class="input-item">
+            <h3>粘贴目标岗位JD</h3>
+            <textarea id="jd" placeholder="请输入招聘JD..."></textarea>
+        </div>
+    </div>
+
+    <button onclick="startOptimize()">开始智能优化</button>
+
+    <div class="result" id="result" style="display: none;">
+        <div class="score">简历匹配得分：<span id="score"></span>分</div>
+        <div id="suggestList"></div>
+    </div>
+</div>
+
+<script>
+    async function startOptimize() {
+        const resume = document.getElementById('resume').value.trim();
+        const jd = document.getElementById('jd').value.trim();
+
+        if (!resume || !jd) {
+            alert('请填写完整信息');
+            return;
+        }
+
+        try {
+            const res = await fetch('http://127.0.0.1:5000/api/optimize', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ resume, jd })
+            });
+
+            const data = await res.json();
+            if (data.code !== 200) {
+                alert(data.msg);
+                return;
+            }
+
+            // 展示结果
+            document.getElementById('result').style.display = 'block';
+            document.getElementById('score').innerText = data.data.score;
+
+            let html = '';
+            data.data.suggestions.forEach(item => {
+                html += `
+                    <div class="suggest-item ${item.level}">
+                        <div class="s-title">【${item.level === 'high' ? '高优' : item.level === 'medium' ? '中优' : '低优'}】${item.title}</div>
+                        <div class="s-content"><b>原文：</b>${item.original}</div>
+                        <div class="s-content"><b>优化后：</b>${item.optimized}</div>
+                        <div class="s-content"><b>优化原因：</b>${item.reason}</div>
+                        <button class="copy-btn" onclick="copyText('${item.optimized}')">一键复制优化文案</button>
+                    </div>
+                    `;
+            });
+            document.getElementById('suggestList').innerHTML = html;
+        } catch (err) {
+            alert('请求失败，请确保后端服务已启动');
+            console.error(err);
+        }
+    }
+
+    function copyText(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            alert('复制成功！');
+        });
+    }
+</script>
+</body>
+</html>
